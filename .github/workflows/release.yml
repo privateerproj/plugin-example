@@ -18,6 +18,7 @@ jobs:
       github-token: ${{ secrets.GITHUB_TOKEN }}
   goreleaser:
     needs: release
+    if: ${{ needs.release.outputs.full-tag && needs.release.outputs.full-tag != '' }}
     runs-on: ubuntu-latest
     permissions:
       attestations: write
