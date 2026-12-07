@@ -3,7 +3,6 @@ package main
 import (
 	"embed"
 	"fmt"
-	"path/filepath"
 
 	"os"
 
@@ -29,7 +28,7 @@ var (
 
 	//go:embed data/catalogs
 	files   embed.FS
-	dataDir = filepath.Join("data", "catalogs")
+	dataDir = "data/catalogs"
 )
 
 func main() {
