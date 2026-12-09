@@ -30,7 +30,7 @@ var (
 	PluginName = "plugin-example"
 	// RequiredVars are config vars the loader cannot run without. The SDK
 	// refuses to run when one is missing, so steps never see a partial payload.
-	RequiredVars = []string{}
+	RequiredVars = []string{"inventory", "trusted-kms-keys"}
 
 	//go:embed data/catalogs
 	files   embed.FS
