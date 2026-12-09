@@ -1,0 +1,16 @@
+# Runs plugin-example against examples/local/inventory.json. Paths are
+# relative to the directory you run the plugin or pvtr from: the repo root.
+loglevel: info
+write-directory: evaluation_results
+output: yaml
+services:
+  local-storage:
+    plugin: local/plugin-example # the name pvtr install --local gives it
+    policy:
+      catalogs: ["CCC.ObjStor"]
+      applicability: ["tlp-amber"]
+    vars:
+      inventory: examples/local/inventory.json
+      trusted-kms-keys:
+        - kms-key-prod
+      min-soft-delete-days: 7

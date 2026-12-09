@@ -1,0 +1,54 @@
+{
+  "service": "example object storage",
+  "mfa-delete-supported": true,
+  "audit-log": {
+    "records-deletions": true,
+    "records-mfa-status": true
+  },
+  "buckets": [
+    {
+      "name": "customer-records",
+      "classification": "confidential",
+      "read-kms-keys": ["kms-key-prod"],
+      "write-kms-keys": ["kms-key-prod"],
+      "soft-delete-days": 30,
+      "retention-locked": true,
+      "default-retention-days": 365,
+      "object-lock": true,
+      "versioning": "enabled",
+      "noncurrent-version-days": 90,
+      "access-log-bucket": "access-logs",
+      "mfa-delete": true,
+      "uniform-access": true
+    },
+    {
+      "name": "build-artifacts",
+      "classification": "internal",
+      "read-kms-keys": ["kms-key-prod"],
+      "write-kms-keys": ["kms-key-prod", "kms-key-dev"],
+      "soft-delete-days": 3,
+      "retention-locked": false,
+      "default-retention-days": 30,
+      "object-lock": true,
+      "versioning": "suspended",
+      "noncurrent-version-days": 7,
+      "access-log-bucket": "access-logs",
+      "mfa-delete": false,
+      "uniform-access": true
+    },
+    {
+      "name": "access-logs",
+      "classification": "restricted",
+      "read-kms-keys": ["kms-key-prod"],
+      "write-kms-keys": ["kms-key-prod"],
+      "soft-delete-days": 30,
+      "retention-locked": true,
+      "default-retention-days": 400,
+      "versioning": "enabled",
+      "noncurrent-version-days": 90,
+      "access-log-bucket": "audit-archive",
+      "mfa-delete": true,
+      "uniform-access": true
+    }
+  ]
+}
