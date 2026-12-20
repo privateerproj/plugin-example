@@ -18,6 +18,9 @@ jobs:
     with:
       publish: true
       release-config-name: release-drafter.yml
+      # Only cut a release when a merged PR carries the 'release' label;
+      # workflow_dispatch still releases unconditionally.
+      release-only-with-label: true
       # The reusable workflow builds with GoReleaser, attests the archives and
       # their SBOMs, and does all of it only when a release was cut.
       goreleaser-config-path: .goreleaser.yaml
