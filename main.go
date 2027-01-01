@@ -3,15 +3,18 @@ package main
 import (
 	"embed"
 	"fmt"
-	"path/filepath"
-
 	"os"
+	"path/filepath"
 
 	"github.com/privateerproj/plugin-example/data"
 	"github.com/privateerproj/plugin-example/evaluation_plans"
 
+	"github.com/gemaraproj/go-gemara"
+
 	"github.com/privateerproj/privateer-sdk/command"
+	"github.com/privateerproj/privateer-sdk/config"
 	"github.com/privateerproj/privateer-sdk/pluginkit"
+	"github.com/privateerproj/privateer-sdk/shared"
 )
 
 var (
@@ -24,7 +27,9 @@ var (
 	// BuiltAt is the actual build datetime
 	BuiltAt = ""
 
-	PluginName   = "plugin-example"
+	PluginName = "plugin-example"
+	// RequiredVars are config vars the loader cannot run without. The SDK
+	// refuses to run when one is missing, so steps never see a partial payload.
 	RequiredVars = []string{}
 
 	//go:embed data/catalogs
@@ -37,36 +42,46 @@ func main() {
 		Version = fmt.Sprintf("%s-%s", Version, VersionPostfix)
 	}
 
-	orchestrator := pluginkit.EvaluationOrchestrator{
+	orchestrator := &pluginkit.EvaluationOrchestrator{
 		PluginName:    PluginName,
 		PluginVersion: Version,
 		PluginUri:     "github.com/privateerproj/plugin-example",
+		// Publisher and License are inert at run time and required only to publish
+		// to grc.store: Publisher is your grc.store namespace, License an SPDX expression.
+		Publisher: "",
+		License:   "",
 	}
 	orchestrator.AddLoader(data.Loader)
 
-	err := orchestrator.AddReferenceCatalogs(dataDir, files)
-	if err != nil {
+	// Identifies what was evaluated in the log's target field, e.g. from
+	// c.Vars. Any field left empty falls back to the service name.
+	orchestrator.AddTargetBuilder(func(c *config.Config) gemara.Resource {
+		return gemara.Resource{}
+	})
+
+	if err := orchestrator.AddReferenceCatalogs(dataDir, files); err != nil {
 		fmt.Printf("Error loading catalog: %v\n", err)
-		os.Exit(1)
+		os.Exit(shared.InternalError)
 	}
 
 	orchestrator.AddRequiredVars(RequiredVars)
-	err = orchestrator.AddEvaluationSuite("CCC.ObjStor", nil, evaluation_plans.CCC_ObjStor)
-	if err != nil {
+
+	// Typed registration: the SDK asserts the payload type once and keeps each
+	// step's function name in the results, so steps need no payload guard.
+	if err := pluginkit.AddEvaluationSuiteTyped(orchestrator, "CCC.ObjStor", nil, evaluation_plans.Suite_CCC_ObjStor); err != nil {
 		fmt.Printf("Error adding evaluation suite: %v\n", err)
-		os.Exit(1)
+		os.Exit(shared.InternalError)
 	}
 
 	runCmd := command.NewPluginCommands(
 		PluginName,
 		Version,
-		VersionPostfix,
 		GitCommitHash,
-		&orchestrator,
+		BuiltAt,
+		orchestrator,
 	)
 
-	err = runCmd.Execute()
-	if err != nil {
-		os.Exit(1)
+	if err := runCmd.Execute(); err != nil {
+		os.Exit(shared.InternalError)
 	}
 }
