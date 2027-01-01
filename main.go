@@ -4,7 +4,6 @@ import (
 	"embed"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/privateerproj/plugin-example/data"
 	"github.com/privateerproj/plugin-example/evaluation_plans"
@@ -34,7 +33,7 @@ var (
 
 	//go:embed data/catalogs
 	files   embed.FS
-	dataDir = filepath.Join("data", "catalogs")
+	dataDir = "data/catalogs"
 )
 
 func main() {
