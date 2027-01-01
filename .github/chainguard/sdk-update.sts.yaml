@@ -1,0 +1,8 @@
+issuer: https://token.actions.githubusercontent.com
+subject: repo:privateerproj/plugin-example:ref:refs/heads/main
+claim_pattern:
+  job_workflow_ref: "^privateerproj/plugin-example/.github/workflows/sdk-update.yml@refs/heads/main$"
+
+permissions:
+  contents: write
+  pull_requests: write

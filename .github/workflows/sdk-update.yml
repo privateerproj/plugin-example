@@ -12,8 +12,8 @@ jobs:
     name: "Update SDK"
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read  # Clone the repository
+      id-token: write # Federate via octo-sts to push the update branch and open the PR
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -22,6 +22,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -29,19 +31,23 @@ jobs:
           go-version: stable
 
       - name: Bump SDK version
+        id: bump
+        shell: bash
         env:
           VERSION: ${{ github.event.client_payload.version }}
         run: |
-          if [ -z "$VERSION" ]; then
-            echo "::error::No version provided in client_payload"
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid or missing SDK version tag: $VERSION"
             exit 1
           fi
           echo "Updating privateer-sdk to $VERSION..."
           go get "github.com/privateerproj/privateer-sdk@${VERSION}"
           go mod tidy
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Check for changes
         id: git-check
+        shell: bash
         run: |
           if git diff --quiet go.mod go.sum; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -49,14 +55,25 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Get token for pull request
+        if: steps.git-check.outputs.changed == 'true'
+        uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
+        id: octo-sts
+        with:
+          scope: ${{ github.repository }}
+          identity: sdk-update
+
       - name: Create Pull Request
         if: steps.git-check.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@271a8d0340265f705b14b6d32b9829c1cb33d45e # v7.0.8
         with:
-          branch: chore/bump-sdk-${{ github.event.client_payload.version }}
-          commit-message: "chore(deps): bump privateer-sdk to ${{ github.event.client_payload.version }}"
-          title: "chore(deps): bump privateer-sdk to ${{ github.event.client_payload.version }}"
+          token: ${{ steps.octo-sts.outputs.token }}
+          branch: chore/bump-sdk-${{ steps.bump.outputs.version }}
+          delete-branch: true
+          commit-message: "chore(deps): bump privateer-sdk to ${{ steps.bump.outputs.version }}"
+          signoff: true
+          title: "chore(deps): bump privateer-sdk to ${{ steps.bump.outputs.version }}"
           body: |
-            Automated SDK dependency update triggered by [privateer-sdk ${{ github.event.client_payload.version }}](https://github.com/privateerproj/privateer-sdk/releases/tag/${{ github.event.client_payload.version }}).
+            Automated SDK dependency update triggered by [privateer-sdk ${{ steps.bump.outputs.version }}](https://github.com/privateerproj/privateer-sdk/releases/tag/${{ steps.bump.outputs.version }}).
           labels: dependencies
 
