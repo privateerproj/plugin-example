@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/gemaraproj/go-gemara v0.13.0
-	github.com/privateerproj/privateer-sdk v1.38.4
+	github.com/privateerproj/privateer-sdk v1.39.0
 )
 
 require (
