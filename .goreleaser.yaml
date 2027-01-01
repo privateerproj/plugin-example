@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# vim: set ts=2 sw=2 tw=0 fo=cnqoj
+
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+    # pvtr publish looks for a binary named after the plugin id (PluginName in
+    # main.go); the shipped file must match the entrypoint.
+  - binary: plugin-example
+    # Reproducible: -trimpath and the commit date (not the build time) make
+    # every build of a tag byte-identical, so publish-plugin's rebuild is the
+    # same binary the GitHub release attested.
+    flags:
+      - -trimpath
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+      - "386"
+    ignore:
+      - goos: darwin
+        goarch: "386"
+    ldflags:
+      - -s -w
+      - -X main.Version={{ .Version }}
+      - -X main.VersionPostfix=
+      - -X main.GitCommitHash={{ .Commit }}
+      - -X main.BuiltAt={{ .CommitDate }}
+
+archives:
+  - formats: ["tar.gz"]
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats: ["zip"]
+
+checksum:
+  name_template: "checksums.txt"
+
+sboms:
+  - artifacts: archive
+    cmd: syft
+    args: ["${artifact}", "--output", "spdx-json=${document}"]
+    documents:
+      - "${artifact}.spdx.json"
+
+changelog:
+  disable: true
+
+# The reusable release workflow uploads the artifacts to its draft release,
+# so GoReleaser must not publish a release of its own.
+release:
+  disable: true
+
+universal_binaries:
+  - replace: true
+    name_template: plugin-example
